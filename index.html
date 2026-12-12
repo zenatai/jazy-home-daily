@@ -170,6 +170,7 @@
   /* entries */
   .entry-list{ margin-top:24px; }
   .entry-list-title{ font-size:13.5px; font-weight:700; color:var(--ink-soft); margin-bottom:4px; }
+  .title-range{ font-size:12px; font-weight:400; color:var(--ink-soft); margin-left:6px; }
   .entry-day{
     display:flex; justify-content:space-between;
     font-size:13px; font-weight:700; color:var(--ai);
@@ -306,6 +307,7 @@
   .overview-grand.warn{ background:var(--kaki); }
   .fx-amt-in{ width:92px; border:1px solid var(--line); background:var(--paper); border-radius:10px; padding:7px 8px; font-size:15px; font-weight:700; text-align:right; color:var(--ai); }
   .fx-amt-in.edited{ border-color:var(--kin); }
+.ver-stamp{ text-align:center; font-size:12.5px; color:var(--ink-soft); margin:22px 0 6px; }
   details.set-sec{ margin-top:14px; }
   details.set-sec > summary{ list-style:none; cursor:pointer; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 15px; font-size:15px; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
   details.set-sec > summary::-webkit-details-marker{ display:none; }
@@ -322,6 +324,13 @@
   .calc-row:first-child{ border-top:none; }
   .calc-row.sum{ font-weight:700; color:var(--ai); }
   .calc-note{ font-size:11.5px; color:var(--ink-soft); line-height:1.6; padding:6px 0 8px; }
+  .seg{ display:flex; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:3px; margin-top:14px; }
+  .seg button{ flex:1; border:none; background:none; border-radius:17px; padding:8px 0; font-size:14px; color:var(--ink-soft); cursor:pointer; }
+  .seg button.active{ background:var(--ai); color:#fff; font-weight:700; }
+  .entry-amount.inc{ color:var(--kin); }
+  .calc-row.inc span:last-child{ color:var(--kin); }
+  .card-note{ font-size:11.5px; color:var(--ink-soft); line-height:1.65; margin:8px 2px 0; }
+  .paid-btn{ margin-top:8px; border:1px solid var(--line); background:var(--paper); color:var(--ai); border-radius:16px; padding:5px 12px; font-size:12px; font-weight:700; cursor:pointer; }
   .toast{
     position:fixed; left:50%;
     bottom:calc(74px + env(safe-area-inset-bottom, 0px));
@@ -345,17 +354,31 @@
   <section class="tab-page" data-tabpage="record">
     <div class="meal-card" data-mealcard></div>
 
-    <div class="pair">
-      <div><p class="field-label first">誰花的</p><div class="chip-row nowrap" data-payers></div></div>
-      <div><p class="field-label first">付款方式</p><div class="chip-row nowrap" data-methods></div></div>
+    <div class="seg" data-kindseg>
+      <button class="active" data-kind="expense">支出</button>
+      <button data-kind="income">收入</button>
     </div>
 
-    <p class="field-label">分類</p>
-    <div class="chip-row cats" data-cats></div>
+    <div class="pair">
+      <div><p class="field-label first" data-payerlabel>誰花的</p><div class="chip-row nowrap" data-payers></div></div>
+      <div data-exp><p class="field-label first">付款方式</p><div class="chip-row nowrap" data-methods></div></div>
+    </div>
+
+    <div data-exp>
+      <p class="field-label">分類</p>
+      <div class="chip-row cats" data-cats></div>
+    </div>
 
     <div data-subwrap hidden>
       <p class="field-label">「其他」是哪一種</p>
       <div class="chip-row" data-subs></div>
+    </div>
+
+    <div data-inc hidden>
+      <p class="field-label">收入類別</p>
+      <div class="chip-row cats" data-inccats></div>
+      <p class="field-label">這筆錢放哪裡</p>
+      <div class="chip-row" data-dests></div>
     </div>
 
     <div class="pair amt">
@@ -369,7 +392,7 @@
     <button class="add-btn" data-add>新增紀錄</button>
 
     <div class="entry-list">
-      <p class="entry-list-title">本月紀錄</p>
+      <p class="entry-list-title" data-entrytitle>本月紀錄</p>
       <div data-entries></div>
     </div>
   </section>
@@ -382,12 +405,15 @@
       <button data-monthnext aria-label="下個月">›</button>
     </div>
     <div class="overview-grand" data-grandbox>
-      <div class="label" data-grandlabel>這個月還能花</div>
+      <div class="label" data-grandlabel>這個月還有</div>
       <div class="value" data-grand>NT$0</div>
       <div class="hint" data-grandhint></div>
     </div>
     <details class="calc"><summary>這個數字怎麼算？</summary><div class="calc-body" data-calc></div></details>
     <div class="overview-totals three" data-totals></div>
+    <p class="set-title" style="margin:18px 0 8px">刷卡待繳</p>
+    <div class="overview-totals" data-cardowed></div>
+    <p class="card-note">只算 App 裡記過、付款方式選「刷卡」的花費，金額會略多估一點。繳完卡費後按「已繳清」，數字就重新計算。</p>
     <div class="mode-row">
       <button class="active" data-mode="cat">依分類</button>
       <button data-mode="day">依日期</button>
@@ -403,7 +429,7 @@
     <div class="fx-list" data-fxlist></div>
     <button class="btn" data-fxall>全部入帳</button>
     <button class="btn ghost" data-fxmanage>＋ 新增或修改固定項目</button>
-    <p class="set-note">每個月的固定開銷在這裡一鍵記帳。<br>這個月金額有變動（例如電話費多了一點），直接改上面的數字再按「入帳」就好，只影響這個月。<br>每項每月只會入帳一次，兩支手機同時按也不會重複。想永久改預設金額，到「設定 → 固定項目」。</p>
+    <p class="set-note">每個月的固定開銷在這裡一鍵記帳。<br>這個月金額有變動（例如電話費多了一點），直接改上面的數字再按「入帳」就好，只影響這個月。<br>每項每一輪只會入帳一次，兩支手機同時按也不會重複。想永久改預設金額，到「設定 → 固定項目」。</p>
   </section>
 
   <!-- ===== 設定 ===== -->
@@ -434,6 +460,9 @@ const PAYERS  = ['阿萱','阿傑'];
 const CATS    = ['餐費','交通','其他','訂閱','通訊','房租','水電瓦斯','十一奉獻','家庭關懷','守望／社交'];  // 每排 5 個，常用的放第一排
 const SUBS    = ['家用物品','生活建置','醫療','儀容維護','其他'];
 const METHODS = ['現金','刷卡'];
+const INC_CATS = ['中發票','賣東西','接案','其他收入'];
+const INC_DEFAULT_DEST = {'中發票':'spend', '賣東西':'save', '接案':'save', '其他收入':'save'};
+const DESTS = {save:'存起來', spend:'加到這個月可花'};
 const LUMPY   = ['水電瓦斯'];          // 雙月帳單：用「累計預撥」比較
 const WD      = ['日','一','二','三','四','五','六'];
 const DEFAULT_START = '2026-12';
@@ -453,10 +482,23 @@ function pad2(n){ return String(n).padStart(2,'0'); }
 function localDateStr(d){ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
 function todayStr(){ return localDateStr(new Date()); }
 function ym(d){ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}`; }
-function thisMonth(){ return ym(new Date()); }
+/* 「一個月」＝發薪日起算的一輪：預設每月 5 號到隔月 4 號。代號用起算月，例如 2026-12 ＝ 12/5 ～ 1/4 */
+function cycleDay(){ const d = parseInt(settings.misc.cycleDay, 10); return d >= 1 && d <= 28 ? d : 5; }
+function cycleOf(dateStr){
+  const [y,m,d] = String(dateStr).split('-').map(Number);
+  const key = `${y}-${pad2(m)}`;
+  return d >= cycleDay() ? key : shiftMonth(key, -1);
+}
+function cycleStartDate(key){ const [y,m] = key.split('-').map(Number); return new Date(y, m-1, cycleDay(), 12); }
+function cycleEndDate(key){ const [y,m] = key.split('-').map(Number); return new Date(y, m, cycleDay()-1, 12); }
+function cycleDays(key){ return Math.round((cycleEndDate(key) - cycleStartDate(key)) / 86400000) + 1; }
+function thisMonth(){ return cycleOf(todayStr()); }
 function monthIndex(s){ const [y,m] = s.split('-').map(Number); return y*12 + m - 1; }
 function daysInMonth(s){ const [y,m] = s.split('-').map(Number); return new Date(y, m, 0).getDate(); }
-function monthLabel(s){ const [y,m] = s.split('-').map(Number); return `${y} 年 ${m} 月`; }
+function monthLabel(key){
+  const a = cycleStartDate(key), b = cycleEndDate(key);
+  return `${a.getFullYear()} 年 ${a.getMonth()+1}/${a.getDate()} – ${b.getMonth()+1}/${b.getDate()}`;
+}
 function shiftMonth(s, delta){
   const i = monthIndex(s) + delta; const y = Math.floor(i/12), m = i % 12;
   return `${y}-${pad2(m+1)}`;
@@ -503,7 +545,8 @@ function defaultSettings(){
       {id:'family', name:'家庭關懷',         category:'家庭關懷', amount:3000,  day:1,  payer:''},
       {id:'social', name:'守望／社交',       category:'守望／社交', amount:1000, day:1, payer:''}
     ],
-    misc: {mealDaily:600, startMonth:DEFAULT_START}
+    misc: {mealDaily:600, startMonth:DEFAULT_START, cycleDay:5},
+    cardPaid: {}
   };
 }
 function normalizeSettings(s){
@@ -513,6 +556,7 @@ function normalizeSettings(s){
   s.income  = Array.isArray(s.income) && s.income.length ? s.income : d.income;
   s.fixed   = Array.isArray(s.fixed) ? s.fixed : d.fixed;
   s.catPayer = Object.assign({}, d.catPayer, s.catPayer || {});
+  s.cardPaid = Object.assign({}, s.cardPaid || {});
   s.misc    = Object.assign({}, d.misc, s.misc || {});
   return s;
 }
@@ -580,7 +624,8 @@ async function fetchExpenses(){
 async function postExpense(p){
   const body = {
     id:p.id, created_at:p.created_at, spent_on:p.spent_on, category:p.category, sub:p.sub || null,
-    amount:p.amount, payer:p.payer, method:p.method || null, note:p.note || '', fixed_key:p.fixed_key || null
+    amount:p.amount, payer:p.payer, method:p.method || null, note:p.note || '', fixed_key:p.fixed_key || null,
+    kind:p.kind || 'expense', dest:p.dest || null
   };
   const res = await sb('home_expenses', {method:'POST', headers:{'Prefer':'return=minimal'}, body:JSON.stringify(body)});
   if(res.ok || res.status === 409) return true;     // 409 = 這筆已經傳過
@@ -661,16 +706,23 @@ function allEntries(){
     return String(a.created_at) < String(b.created_at) ? 1 : -1;
   });
 }
-function entriesOfMonth(m){ return allEntries().filter(e => String(e.spent_on).slice(0,7) === m); }
+function isInc(e){ return e.kind === 'income'; }
+function entriesOfMonth(m){ return allEntries().filter(e => !isInc(e) && cycleOf(e.spent_on) === m); }      // 只有支出
+function everythingOfMonth(m){ return allEntries().filter(e => cycleOf(e.spent_on) === m); }              // 支出＋額外收入
+function incomesOfMonth(m){ return allEntries().filter(e => isInc(e) && cycleOf(e.spent_on) === m); }
 function incomeTotal(){ return sum(settings.income, x => Number(x.amount) || 0); }
-function budgetTotal(){ return sum(CATS, c => Number(settings.budgets[c]) || 0); }
+function titheAuto(){ return settings.misc.titheAuto !== false; }
+function titheAmount(){ return Math.round(incomeTotal() * 0.1); }
+function budgetOf(cat){ return (cat === '十一奉獻' && titheAuto()) ? titheAmount() : (Number(settings.budgets[cat]) || 0); }
+function fixedDefault(f){ return (f.category === '十一奉獻' && titheAuto()) ? titheAmount() : (Number(f.amount) || 0); }
+function budgetTotal(){ return sum(CATS, c => budgetOf(c)); }
 function lumpyStats(cat, month){
   const start = settings.misc.startMonth || DEFAULT_START;
   const elapsed = Math.max(0, monthIndex(month) - monthIndex(start) + 1);
-  const budget = Number(settings.budgets[cat]) || 0;
+  const budget = budgetOf(cat);
   const cumSpent = sum(allEntries().filter(e => {
-    const m = String(e.spent_on).slice(0,7);
-    return e.category === cat && m >= start && m <= month;
+    const m = cycleOf(e.spent_on);
+    return !isInc(e) && e.category === cat && m >= start && m <= month;
   }), e => Number(e.amount));
   return {elapsed, cumBudget: elapsed * budget, cumSpent};
 }
@@ -701,6 +753,7 @@ function entryLabel(e){
 }
 function entryMeta(e){
   const parts = [esc(e.payer)];
+  if(isInc(e)) parts.push(e.dest === 'spend' ? '加到可花' : '存起來');
   if(e.method) parts.push(esc(e.method));
   if(e.fixed_key) parts.push('固定');
   if(e._pending) parts.push('待上傳');
@@ -711,7 +764,7 @@ function renderMeal(){
   const goal = Number(settings.misc.mealDaily) || 0;
   if(!goal){ el.hidden = true; return; }
   el.hidden = false;
-  const spent = sum(allEntries().filter(e => e.spent_on === todayStr() && e.category === '餐費'), e => Number(e.amount));
+  const spent = sum(allEntries().filter(e => !isInc(e) && e.spent_on === todayStr() && e.category === '餐費'), e => Number(e.amount));
   const ratio = goal ? spent / goal : 0;
   const cls = ratio > 1 ? 'over' : ratio > 0.85 ? 'warn' : '';
   el.innerHTML = `
@@ -720,15 +773,16 @@ function renderMeal(){
     ${spent > goal ? `<div class="meal-over">今天超過 ${Math.round(spent - goal).toLocaleString('en-US')} 元</div>` : ''}`;
 }
 function renderEntries(){
-  const list = entriesOfMonth(thisMonth());
+  const list = everythingOfMonth(thisMonth());
   const box = document.querySelector('[data-entries]');
+  document.querySelector('[data-entrytitle]').innerHTML = `本月紀錄 <span class="title-range">${esc(monthLabel(thisMonth()).replace(/^\d+ 年 /, '').replace(' – ', '－'))}</span>`;
   if(!list.length){ box.innerHTML = '<p class="empty-hint">這個月還沒有紀錄，新增第一筆吧</p>'; return; }
   let html = '', cur = null;
   list.forEach(e=>{
     if(e.spent_on !== cur){
       cur = e.spent_on;
-      const dayTotal = sum(list.filter(x => x.spent_on === cur), x => Number(x.amount));
-      html += `<div class="entry-day"><span>${dayLabel(cur)}</span><span>${fmtNT(dayTotal)}</span></div>`;
+      const dayTotal = sum(list.filter(x => x.spent_on === cur && !isInc(x)), x => Number(x.amount));
+      html += `<div class="entry-day"><span>${dayLabel(cur)}</span><span>${dayTotal ? fmtNT(dayTotal) : ''}</span></div>`;
     }
     html += `
       <div class="entry-item">
@@ -737,7 +791,7 @@ function renderEntries(){
           ${e.note ? `<div class="entry-note">${esc(e.note)}</div>` : ''}
           <div class="entry-time">${entryMeta(e)}</div>
         </div>
-        <div class="entry-amount">${fmtNT(e.amount)}</div>
+        <div class="entry-amount${isInc(e) ? ' inc' : ''}">${isInc(e) ? '+' : ''}${fmtNT(e.amount)}</div>
         <button class="entry-del" data-delid="${esc(e.id)}" aria-label="刪除">✕</button>
       </div>`;
   });
@@ -756,35 +810,46 @@ function renderOverview(){
   const reserve = incomeTotal() - bt;                       // 預留存錢
   const unrec = isCur ? sum(settings.fixed.filter(f => !fixedDone(f.id, selMonth)), f => fxAmount(f)) : 0;   // 固定還沒入帳
   // 自由花 = 預算 − 已花，扣掉「固定還沒入帳」，水電瓦斯是雙月帳單，先整筆保留不算進來
-  const lumpyBud = sum(LUMPY, c => Number(settings.budgets[c]) || 0);
+  const lumpyBud = sum(LUMPY, c => budgetOf(c));
   const lumpySpent = sum(list.filter(e => LUMPY.includes(e.category)), e => Number(e.amount));
-  const free = (bt - lumpyBud) - (total - lumpySpent) - unrec;
+  const incs = incomesOfMonth(selMonth);
+  const incSpend = sum(incs.filter(e => e.dest === 'spend'), e => Number(e.amount));
+  const incSave  = sum(incs.filter(e => e.dest !== 'spend'), e => Number(e.amount));
+  const free = (bt - lumpyBud) - (total - lumpySpent) - unrec + incSpend;
   const box0 = document.querySelector('[data-grandbox]');
   if(isCur){
-    const dim = daysInMonth(selMonth), left = dim - new Date().getDate() + 1;
-    document.querySelector('[data-grandlabel]').textContent = '這個月還能花';
+    const left = Math.max(1, Math.round((cycleEndDate(selMonth) - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 12)) / 86400000) + 1);
+    document.querySelector('[data-grandlabel]').textContent = '這個月還有';
     document.querySelector('[data-grand]').textContent = fmtNT(free);
     document.querySelector('[data-grandhint]').textContent = free >= 0
-      ? `平均每天約 ${fmtNT(free / left)}（今天起還有 ${left} 天）`
+      ? `平均每天約 ${fmtNT(free / left)}（到下次發薪前還有 ${left} 天）`
       : `已經超出 ${fmtNT(-free)}，建議先暫停非必要花費`;
     box0.classList.toggle('warn', free < 0);
   } else {
     document.querySelector('[data-grandlabel]').textContent = '這個月結餘';
-    document.querySelector('[data-grand]').textContent = fmtNT(bt - total);
+    document.querySelector('[data-grand]').textContent = fmtNT(bt - total + incSpend);
     document.querySelector('[data-grandhint]').textContent = `預算 ${fmtNT(bt)}・已花 ${fmtNT(total)}`;
-    box0.classList.toggle('warn', bt - total < 0);
+    box0.classList.toggle('warn', bt - total + incSpend < 0);
   }
   document.querySelector('[data-calc]').innerHTML = isCur
-    ? `<div class="calc-row"><span>本月預算（不含水電瓦斯）</span><span>${fmtNT(bt - lumpyBud)}</span></div>
+    ? `<div class="calc-row"><span>這個月預算（不含水電瓦斯）</span><span>${fmtNT(bt - lumpyBud)}</span></div>
        <div class="calc-row"><span>− 已經花掉（不含水電瓦斯）</span><span>${fmtNT(total - lumpySpent)}</span></div>
        <div class="calc-row"><span>− 還要付的固定費用</span><span>${fmtNT(unrec)}</span></div>
+       ${incSpend ? `<div class="calc-row inc"><span>＋ 額外收入（加到可花）</span><span>${fmtNT(incSpend)}</span></div>` : ''}
        <div class="calc-row sum"><span>＝ 還能花</span><span>${fmtNT(free)}</span></div>
        <div class="calc-note">儲蓄不在預算裡，所以不會被花掉。水電瓦斯是雙月帳單，預算先整筆留著，等帳單來了再付，不算進可以花的錢。「平均每天」＝還能花 ÷ 今天起剩下的天數。</div>`
-    : `<div class="calc-row"><span>本月預算</span><span>${fmtNT(bt)}</span></div><div class="calc-row"><span>− 已經花掉</span><span>${fmtNT(total)}</span></div><div class="calc-row sum"><span>＝ 結餘</span><span>${fmtNT(bt - total)}</span></div>`;
+    : `<div class="calc-row"><span>這個月預算</span><span>${fmtNT(bt)}</span></div>${incSpend ? `<div class="calc-row inc"><span>＋ 額外收入（加到可花）</span><span>${fmtNT(incSpend)}</span></div>` : ''}<div class="calc-row"><span>− 已經花掉</span><span>${fmtNT(total)}</span></div><div class="calc-row sum"><span>＝ 結餘</span><span>${fmtNT(bt - total + incSpend)}</span></div>`;
+  // 刷卡待繳：每個人自己的刷卡花費，從「上次繳清日往前推 15 天（約結帳日）」之後開始加總
+  document.querySelector('[data-cardowed]').innerHTML = PAYERS.map(pn=>{
+    const since = settings.cardPaid[pn] || '';
+    const owed = sum(allEntries().filter(e => !isInc(e) && e.method === '刷卡' && e.payer === pn && (!since || e.spent_on > since)), e => Number(e.amount));
+    const sub = since ? '' : '尚未按過已繳清';
+    return `<div class="overview-total-card"><div class="label">${esc(pn)}</div><div class="value">${fmtNT(owed)}</div><div class="small">${sub || '&nbsp;'}</div><button class="paid-btn" data-cardpaid="${esc(pn)}">已繳清</button></div>`;
+  }).join('');
   document.querySelector('[data-totals]').innerHTML =
     `<div class="overview-total-card"><div class="label">已花</div><div class="value">${fmtNT(total)}</div><div class="small">預算 ${fmtNT(bt)}</div></div>
      <div class="overview-total-card"><div class="label">固定費用</div><div class="value">${fmtNT(unrec)}</div><div class="small">還沒付，已扣掉</div></div>
-     <div class="overview-total-card"><div class="label">儲蓄</div><div class="value">${fmtNT(reserve)}</div><div class="small">不能動</div></div>`;
+     <div class="overview-total-card"><div class="label">儲蓄</div><div class="value">${fmtNT(reserve + incSave)}</div><div class="small">${incSave ? '含額外收入 ' + fmtNT(incSave) : '不能動'}</div></div>`;
 
   const box = document.querySelector('[data-breakdown]');
   if(!list.length){ box.innerHTML = '<p class="empty-hint">這個月還沒有紀錄</p>'; return; }
@@ -804,7 +869,7 @@ function renderOverview(){
   }
 
   const isCurMonth = selMonth === thisMonth();
-  const daysCount = isCurMonth ? new Date().getDate() : daysInMonth(selMonth);
+  const daysCount = isCurMonth ? Math.max(1, Math.round((new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 12) - cycleStartDate(selMonth)) / 86400000) + 1) : cycleDays(selMonth);
 
   box.innerHTML = keys.map(k=>{
     const entries = list.filter(e => keyOf(e) === k);
@@ -812,7 +877,7 @@ function renderOverview(){
     let right = fmtNT(spent), subLine = '', subWarn = false, barHtml = '';
 
     if(withBars){
-      const budget = Number(settings.budgets[k]) || 0;
+      const budget = budgetOf(k);
       let ratio;
       if(LUMPY.includes(k)){
         const st = lumpyStats(k, selMonth);
@@ -857,7 +922,7 @@ function renderOverview(){
 /* ---------- 畫面：固定 ---------- */
 function fixedKey(id, month){ return `${id}:${month}`; }
 let fxOverride = {};   // 這個月臨時改的金額（還沒入帳前）
-function fxAmount(f){ const v = fxOverride[f.id]; return (v !== undefined && v !== '' && isFinite(Number(v))) ? Number(v) : (Number(f.amount) || 0); }
+function fxAmount(f){ const v = fxOverride[f.id]; return (v !== undefined && v !== '' && isFinite(Number(v))) ? Number(v) : fixedDefault(f); }
 function fixedDone(id, month){ return allEntries().some(e => e.fixed_key === fixedKey(id, month)); }
 function renderFixedSummary(){
   const month = thisMonth();
@@ -882,9 +947,9 @@ function renderFixed(){
   else list.innerHTML = items.map(f=>{
     const isDone = done(f.id);
     const rec = entries.find(e => e.fixed_key === fixedKey(f.id, month));
-    const edited = !isDone && fxOverride[f.id] !== undefined && Number(fxOverride[f.id]) !== Number(f.amount);
+    const edited = !isDone && fxOverride[f.id] !== undefined && Number(fxOverride[f.id]) !== fixedDefault(f);
     return `<div class="fx-item">
-      <div class="fx-main"><div class="fx-name">${esc(f.name)}</div><div class="fx-sub">${esc(f.category)}・每月 ${esc(f.day)} 日${f.payer ? '・' + esc(f.payer) : ''}${edited ? '・本月改過金額' : ''}</div></div>
+      <div class="fx-main"><div class="fx-name">${esc(f.name)}</div><div class="fx-sub">${esc(f.category)}・每月 ${esc(f.day)} 日${f.payer ? '・' + esc(f.payer) : ''}${edited ? '・這個月改過金額' : ''}</div></div>
       ${isDone ? `<div class="fx-amt">${fmtNT(rec.amount)}</div><div class="fx-done">已入帳 ✓</div>`
                : `<input class="fx-amt-in${edited ? ' edited' : ''}" type="number" inputmode="numeric" data-fxamt="${esc(f.id)}" value="${esc(fxAmount(f))}"><button class="fx-btn" data-fxadd="${esc(f.id)}">入帳</button>`}
     </div>`;
@@ -894,8 +959,9 @@ function renderFixed(){
 }
 function addFixedEntry(f){
   const month = thisMonth();
-  const dim = daysInMonth(month);
-  const sched = `${month}-${pad2(Math.min(Math.max(1, Number(f.day) || 1), dim))}`;
+  const day = Math.min(31, Math.max(1, Number(f.day) || 1));
+  const baseKey = day >= cycleDay() ? month : shiftMonth(month, 1);      // 5 號以前的日子落在這個月的下個月
+  const sched = `${baseKey}-${pad2(Math.min(day, daysInMonth(baseKey)))}`;
   const spentOn = sched <= todayStr() ? sched : todayStr();
   const payer = PAYERS.includes(f.payer) ? f.payer : (PAYERS.includes(prefs.payer) ? prefs.payer : PAYERS[0]);
   const entry = {
@@ -919,6 +985,7 @@ function saveLineText(){
   const r = incomeTotal() - budgetTotal();
   return r >= 0 ? `每月儲蓄：${fmtNT(r)}（收入 − 預算合計，不能動）` : `預算比收入多 ${fmtNT(-r)}，存不到錢，請調低一些預算`;
 }
+const APP_VERSION = '12月12日 11:35 上傳的版本';
 function renderSettings(){
   const root = document.querySelector('[data-settingsroot]');
   const c = cfg();
@@ -928,16 +995,24 @@ function renderSettings(){
   const sec = (id, title, body) => `<details class="set-sec" data-sec="${id}"${openSecs.has(id) ? ' open' : ''}><summary>${title}<span class="cat-chevron"></span></summary><div class="set-body">${body}</div></details>`;
 
   const budget = `
-    <p class="set-help">每個分類一個月打算花多少。改完會自動儲存，「總覽」就照這個算。</p>
-    ${CATS.map(cat => `<div class="set-row"><div class="nm">${esc(cat)}${LUMPY.includes(cat) ? '<small>雙月帳單，每月先預撥這筆，總覽用累計比較</small>' : ''}</div>
-      <input class="set-input" type="number" inputmode="numeric" data-bud="${esc(cat)}" value="${esc(settings.budgets[cat])}"></div>`).join('')}
+    <p class="set-help">每個分類一個月（發薪日到下次發薪前一天）打算花多少。改完會自動儲存，「總覽」就照這個算。</p>
+    ${CATS.map(cat => `<div class="set-row"><div class="nm">${esc(cat)}${LUMPY.includes(cat) ? '<small>雙月帳單，每月先預撥這筆，總覽用累計比較</small>' : (cat === '十一奉獻' && titheAuto() ? '<small>自動：收入的 10%</small>' : '')}</div>
+      <input class="set-input" type="number" inputmode="numeric" data-bud="${esc(cat)}" value="${esc(budgetOf(cat))}"${cat === '十一奉獻' && titheAuto() ? ' disabled' : ''}></div>`).join('')}
     <div class="set-total"><span>預算合計</span><span data-budtotal>${fmtNT(budgetTotal())}</span></div>
-    <div class="set-sub">每月收入（用來算儲蓄）</div>
+    `;
+
+  const incomeSec = `
+    <p class="set-help">每個人每月的薪水，用來算每月能存多少。調薪時直接改數字。</p>
     ${settings.income.map((x, i) => `<div class="set-row"><div class="nm">${esc(x.person)}</div>
       <input class="set-input" type="number" inputmode="numeric" data-inc="${i}" value="${esc(x.amount)}"></div>`).join('')}
     <div class="set-total"><span>收入合計</span><span data-inctotal>${fmtNT(incomeTotal())}</span></div>
+    <div class="set-row"><div class="nm">十一奉獻自動算<small>固定為收入合計的 10%，調薪後自動跟著變</small></div>
+      <input type="checkbox" data-misc="titheAuto" ${titheAuto() ? 'checked' : ''} style="width:22px;height:22px"></div>
+    <div class="set-total"><span>預算合計（來自「每月預算」）</span><span data-budtotal2>${fmtNT(budgetTotal())}</span></div>
     <p class="set-note out" data-saveline>${saveLineText()}</p>
-    <p class="set-note">租屋補助不算收入，已經扣在房租裡（25,000 − 2,880 − 12,000 = 10,120）。</p>`;
+    <p class="set-note">租屋補助不算收入，已經扣在房租裡（25,000 − 2,880 − 12,000 = 10,120）。</p>
+    <div class="set-row"><div class="nm">發薪日<small>每月幾號開始新的一個月</small></div>
+      <input class="set-input" type="number" inputmode="numeric" min="1" max="28" data-misc="cycleDay" value="${esc(settings.misc.cycleDay)}"></div>`;
 
   const fixed = `
     <p class="set-help">每個月固定要付的錢，例如房租、訂閱。到「固定」頁點一下就會記一筆。這裡設定的是預設金額，某個月有變動時，在「固定」頁直接改那個月就好。</p>
@@ -946,7 +1021,7 @@ function renderSettings(){
         <button class="entry-del" data-fxdel="${esc(f.id)}" aria-label="刪除">✕</button></div>
       <div class="fx-grid">
         <label>分類<select data-fxf="category">${catOptions(f.category)}</select></label>
-        <label>預設金額<input type="number" inputmode="numeric" data-fxf="amount" value="${esc(f.amount)}"></label>
+        <label>預設金額<input type="number" inputmode="numeric" data-fxf="amount" value="${esc(f.category === '十一奉獻' && titheAuto() ? titheAmount() : f.amount)}"${f.category === '十一奉獻' && titheAuto() ? ' disabled' : ''}></label>
         <label>每月幾號<input type="number" inputmode="numeric" min="1" max="31" data-fxf="day" value="${esc(f.day)}"></label>
         <label>誰付<select data-fxf="payer">${payerOptions(f.payer)}</select></label>
       </div></div>`).join('')}
@@ -970,13 +1045,14 @@ function renderSettings(){
     ${baked || c ? '<button class="btn ghost" data-cfgtest>測試連線</button>' : ''}
     <p class="set-note out" data-testout></p>
     <div class="set-sub">水電瓦斯從哪個月開始累計</div>
-    <div class="set-row"><div class="nm">起算月</div>
+    <div class="set-row"><div class="nm">起算那一輪<small>填開始的月份</small></div>
       <input class="set-input" type="month" data-misc="startMonth" value="${esc(settings.misc.startMonth)}"></div>
     <div class="set-sub">備份</div>
     <button class="btn ghost" style="margin-top:8px" data-export>匯出全部紀錄（CSV）</button>
     <p class="set-note">記帳滿兩個月後，可以匯出給我分析，一起調整預算。</p>`;
 
-  root.innerHTML = sec('budget','每月預算與收入', budget) + sec('fixed','固定項目', fixed) + sec('meal','每日餐費目標', meal) + sec('adv','雲端同步與備份', adv);
+  root.innerHTML = sec('budget','每月預算', budget) + sec('income','每月收入與儲蓄', incomeSec) + sec('fixed','固定項目', fixed) + sec('meal','每日餐費目標', meal) + sec('adv','雲端同步與備份', adv)
+    + `<p class="ver-stamp">目前版本：${APP_VERSION}</p>`;
 }
 function explainError(e){
   switch(e.kind){
@@ -1005,8 +1081,8 @@ function csvCell(v){
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 function exportCsv(){
-  const rows = [['日期','分類','子分類','金額','誰付','付款方式','備註','固定項目']];
-  allEntries().slice().reverse().forEach(e => rows.push([e.spent_on, e.category, e.sub || '', e.amount, e.payer, e.method || '', e.note || '', e.fixed_key ? '是' : '']));
+  const rows = [['日期','收支','分類','子分類','金額','誰','付款方式','備註','固定項目','收入去向']];
+  allEntries().slice().reverse().forEach(e => rows.push([e.spent_on, isInc(e) ? '收入' : '支出', e.category, e.sub || '', e.amount, e.payer, e.method || '', e.note || '', e.fixed_key ? '是' : '', isInc(e) ? (e.dest === 'spend' ? '加到可花' : '存起來') : '']));
   const csv = '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
@@ -1028,6 +1104,7 @@ let selectedPayer  = PAYERS.includes(prefs.payer) ? prefs.payer : null;
 let selectedCat    = null;
 let selectedSub    = null;
 let selectedMethod = METHODS.includes(prefs.method) ? prefs.method : '現金';
+let kind = 'expense', selectedIncCat = null, selectedDest = null;
 
 function buildChips(sel, list, cls){
   document.querySelector(sel).innerHTML = list.map(v => `<div class="chip${cls ? ' ' + cls : ''}" data-v="${esc(v)}">${esc(v)}</div>`).join('');
@@ -1055,6 +1132,23 @@ bindChips('[data-cats]', ()=>selectedCat, v=>{
   document.querySelectorAll('[data-subs] .chip').forEach(c => c.classList.toggle('active', c.dataset.v === selectedSub));
 });
 bindChips('[data-subs]', ()=>selectedSub, v=>{ selectedSub = v; });
+buildChips('[data-inccats]', INC_CATS, 'cg');
+document.querySelector('[data-dests]').innerHTML = Object.keys(DESTS).map(k => `<div class="chip" data-v="${k}">${DESTS[k]}</div>`).join('');
+bindChips('[data-inccats]', ()=>selectedIncCat, v=>{
+  selectedIncCat = v; selectedDest = INC_DEFAULT_DEST[v] || 'save';
+  document.querySelectorAll('[data-dests] .chip').forEach(c => c.classList.toggle('active', c.dataset.v === selectedDest));
+});
+bindChips('[data-dests]', ()=>selectedDest, v=>{ selectedDest = v; });
+document.querySelector('[data-kindseg]').addEventListener('click', ev=>{
+  const b = ev.target.closest('[data-kind]'); if(!b) return;
+  kind = b.dataset.kind;
+  document.querySelectorAll('[data-kindseg] button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('[data-exp]').forEach(el => el.hidden = kind === 'income');
+  document.querySelector('[data-inc]').hidden = kind !== 'income';
+  document.querySelector('[data-subwrap]').hidden = kind === 'income' || selectedCat !== '其他';
+  document.querySelector('[data-payerlabel]').textContent = kind === 'income' ? '誰收的' : '誰花的';
+  document.querySelector('[data-add]').textContent = kind === 'income' ? '新增收入' : '新增紀錄';
+});
 bindChips('[data-methods]', ()=>selectedMethod, v=>{ selectedMethod = v; prefs.method = v; lsSet(LS_PREFS, prefs); });
 
 const amountInput = document.querySelector('[data-amount]');
@@ -1069,14 +1163,17 @@ function parseAmount(){
 document.querySelector('[data-add]').addEventListener('click', async ()=>{
   const btn = document.querySelector('[data-add]');
   const amount = parseAmount();
-  if(!selectedPayer){ toast('請選擇誰花的'); return; }
-  if(!selectedCat){ toast('請選擇分類'); return; }
+  const isIncome = kind === 'income';
+  if(!selectedPayer){ toast(isIncome ? '請選擇誰收的' : '請選擇誰花的'); return; }
+  if(isIncome && !selectedIncCat){ toast('請選擇收入類別'); return; }
+  if(!isIncome && !selectedCat){ toast('請選擇分類'); return; }
   if(!amount || amount <= 0){ toast('請輸入金額'); return; }
   btn.disabled = true; btn.textContent = '儲存中…';
   const entry = {
     id: uuid(), created_at: new Date().toISOString(), spent_on: dateInput.value || todayStr(),
-    category: selectedCat, sub: selectedCat === '其他' ? selectedSub : null, amount,
-    payer: selectedPayer, method: selectedMethod, note: noteInput.value.trim(), fixed_key: null
+    category: isIncome ? selectedIncCat : selectedCat, sub: (!isIncome && selectedCat === '其他') ? selectedSub : null, amount,
+    payer: selectedPayer, method: isIncome ? null : selectedMethod, note: noteInput.value.trim(), fixed_key: null,
+    kind: isIncome ? 'income' : 'expense', dest: isIncome ? (selectedDest || 'save') : null
   };
   // 先存在手機，再上傳；沒網路也不會掉資料
   pendingList.unshift(entry); lsSet(LS_PENDING, pendingList);
@@ -1085,7 +1182,7 @@ document.querySelector('[data-add]').addEventListener('click', async ()=>{
   await refreshAll();
   const still = pendingList.some(p => p.id === entry.id);
   toast(!cfg() ? '已存在這支手機' : (still ? '已先存在這支手機，連線後自動上傳' : '已新增'));
-  btn.disabled = false; btn.textContent = '新增紀錄';
+  btn.disabled = false; btn.textContent = isIncome ? '新增收入' : '新增紀錄';
 });
 
 /* ---------- 刪除（記帳頁、總覽頁共用） ---------- */
@@ -1109,6 +1206,15 @@ document.addEventListener('click', async ev=>{
 });
 
 /* ---------- 總覽互動 ---------- */
+document.querySelector('[data-cardowed]').addEventListener('click', ev=>{
+  const b = ev.target.closest('[data-cardpaid]'); if(!b) return;
+  const pn = b.dataset.cardpaid;
+  if(!confirm(`確定 ${pn} 的信用卡費已經繳清？數字會歸零重算。`)) return;
+  const d = new Date(); d.setDate(d.getDate() - 15);
+  const cp = Object.assign({}, settings.cardPaid); cp[pn] = localDateStr(d);
+  saveSetting('cardPaid', cp);
+  toast(`${pn} 的刷卡待繳已重新計算`);
+});
 document.querySelector('[data-monthprev]').addEventListener('click', ()=>{ selMonth = shiftMonth(selMonth, -1); overviewOpenKey = null; renderOverview(); });
 document.querySelector('[data-monthnext]').addEventListener('click', ()=>{ if(selMonth < thisMonth()){ selMonth = shiftMonth(selMonth, 1); overviewOpenKey = null; renderOverview(); } });
 document.querySelectorAll('[data-mode]').forEach(btn=>{
@@ -1175,16 +1281,23 @@ settingsRoot.addEventListener('change', ev=>{
     const b = Object.assign({}, settings.budgets); b[t.dataset.bud] = Math.max(0, parseFloat(t.value) || 0);
     saveSetting('budgets', b);
     document.querySelector('[data-budtotal]').textContent = fmtNT(budgetTotal());
+    document.querySelector('[data-budtotal2]').textContent = fmtNT(budgetTotal());
     document.querySelector('[data-saveline]').textContent = saveLineText();
   } else if(t.dataset.misc !== undefined){
     const m = Object.assign({}, settings.misc);
-    m[t.dataset.misc] = t.dataset.misc === 'mealDaily' ? Math.max(0, parseFloat(t.value) || 0) : (t.value || DEFAULT_START);
+    if(t.dataset.misc === 'titheAuto'){ m.titheAuto = t.checked; saveSetting('misc', m); renderSettings(); toast('已儲存'); return; }
+    m[t.dataset.misc] = t.dataset.misc === 'mealDaily' ? Math.max(0, parseFloat(t.value) || 0)
+      : t.dataset.misc === 'cycleDay' ? Math.min(28, Math.max(1, parseInt(t.value, 10) || 5)) : (t.value || DEFAULT_START);
     saveSetting('misc', m);
   } else if(t.dataset.inc !== undefined){
     const inc = settings.income.map(x => Object.assign({}, x));
     inc[Number(t.dataset.inc)].amount = Math.max(0, parseFloat(t.value) || 0);
     saveSetting('income', inc);
     document.querySelector('[data-inctotal]').textContent = fmtNT(incomeTotal());
+    document.querySelector('[data-budtotal]').textContent = fmtNT(budgetTotal());
+    document.querySelector('[data-budtotal2]').textContent = fmtNT(budgetTotal());
+    const tb = document.querySelector('[data-bud="十一奉獻"]'); if(tb && titheAuto()) tb.value = titheAmount();
+    const tf = document.querySelector('.fx-edit [data-fxf="amount"][disabled]'); if(tf) tf.value = titheAmount();
     document.querySelector('[data-saveline]').textContent = saveLineText();
   } else if(t.dataset.fxf !== undefined){
     const id = t.closest('[data-fxid]').dataset.fxid;
