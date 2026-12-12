@@ -6,6 +6,9 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="JAZY'S HOME">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2ede2">
+<link rel="apple-touch-icon" href="icon.png">
 <title>JAZY'S HOME</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1034,7 +1037,7 @@ function saveLineText(){
   const r = incomeTotal() - budgetTotal();
   return r >= 0 ? `每月儲蓄：${fmtNT(r)}（收入 − 預算合計，不能動）` : `預算比收入多 ${fmtNT(-r)}，存不到錢，請調低一些預算`;
 }
-const APP_VERSION = '12月12日 12:05 上傳的版本';
+const APP_VERSION = '12月12日 12:20 上傳的版本';
 function renderSettings(){
   const root = document.querySelector('[data-settingsroot]');
   const c = cfg();
