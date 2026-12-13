@@ -230,7 +230,7 @@
     padding:13px 0; cursor:pointer; user-select:none;
   }
   .cat-head .name{ font-size:14.5px; font-weight:700; color:var(--ink); }
-  .cat-head .sub-line{ font-size:11.5px; color:var(--ink-soft); margin-top:3px; line-height:1.5; }
+  .cat-head .sub-line{ white-space:pre-line; font-size:11.5px; color:var(--ink-soft); margin-top:3px; line-height:1.5; }
   .cat-head .sub-line.warn{ color:var(--kaki); }
   .cat-head-right{ display:flex; align-items:center; gap:8px; flex:0 0 auto; }
   .cat-head-right .amounts{ font-size:14px; font-weight:700; color:var(--ink); white-space:nowrap; }
@@ -331,6 +331,7 @@
   .seg button{ flex:1; border:none; background:none; border-radius:17px; padding:8px 0; font-size:14px; color:var(--ink-soft); cursor:pointer; }
   .seg button.active{ background:var(--ai); color:#fff; font-weight:700; }
   .entry-amount.inc{ color:var(--kin); }
+  .meal-month{ font-size:12.5px; color:var(--ink-soft); margin-top:7px; }
   .entry-amount.adv{ color:var(--ink-soft); }
   .adv-group{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:11px 14px 4px; margin-bottom:10px; }
   .adv-head{ display:flex; justify-content:space-between; align-items:baseline; font-size:15px; font-weight:700; }
@@ -384,7 +385,7 @@
     </div>
 
     <div data-subwrap hidden>
-      <p class="field-label">「其他」是哪一種</p>
+      <p class="field-label" data-sublabel>「其他」是哪一種</p>
       <div class="chip-row" data-subs></div>
     </div>
 
@@ -485,6 +486,8 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const PAYERS  = ['阿萱','阿傑'];
 const CATS    = ['餐費','交通','其他','訂閱','通訊','房租','水電瓦斯','十一奉獻','家庭關懷','守望／社交'];  // 每排 5 個，常用的放第一排
 const SUBS    = ['家用物品','生活建置','醫療','儀容維護','其他'];
+const MEAL_SUBS = ['外食','買菜','大餐'];
+function subList(cat){ return cat === '其他' ? SUBS : cat === '餐費' ? MEAL_SUBS : null; }
 const METHODS = ['現金','刷卡'];
 const INC_CATS = ['中發票','賣東西','接案','其他收入'];
 const ADV_CATS = ['旌旗','沐風','朋友','小組','其他'];
@@ -798,13 +801,19 @@ function renderMeal(){
   const goal = Number(settings.misc.mealDaily) || 0;
   if(!goal){ el.hidden = true; return; }
   el.hidden = false;
-  const spent = sum(allEntries().filter(e => isExp(e) && e.spent_on === todayStr() && e.category === '餐費'), e => Number(e.amount));
+  const today = allEntries().filter(e => isExp(e) && e.spent_on === todayStr() && e.category === '餐費');
+  const spent = sum(today.filter(e => e.sub !== '買菜' && e.sub !== '大餐'), e => Number(e.amount));   // 每天的 600 只算平常外食
+  const big = sum(today.filter(e => e.sub === '大餐'), e => Number(e.amount));
+  const monthSpent = sum(entriesOfMonth(thisMonth()).filter(e => e.category === '餐費'), e => Number(e.amount));
+  const monthBud = budgetOf('餐費');
   const ratio = goal ? spent / goal : 0;
   const cls = ratio > 1 ? 'over' : ratio > 0.85 ? 'warn' : '';
   el.innerHTML = `
     <div class="meal-top"><span class="t">今日餐費</span><span class="v ${ratio > 1 ? 'over' : ''}">${fmtNT(spent)} <small>/ ${fmtNT(goal)}</small></span></div>
     <div class="bar ${cls}"><i style="width:${Math.min(100, ratio*100)}%"></i></div>
-    ${spent > goal ? `<div class="meal-over">今天超過 ${Math.round(spent - goal).toLocaleString('en-US')} 元</div>` : ''}`;
+    ${spent > goal ? `<div class="meal-over">今天超過 ${Math.round(spent - goal).toLocaleString('en-US')} 元</div>` : ''}
+    ${big ? `<div class="meal-month">今天另有大餐 ${fmtNT(big)}</div>` : ''}
+    <div class="meal-month">本月餐費 ${fmtNT(monthSpent)} / ${fmtNT(monthBud)}${monthBud && monthSpent > monthBud ? '，已超出預算' : ''}</div>`;
 }
 function renderEntries(){
   const list = everythingOfMonth(thisMonth());
@@ -941,7 +950,8 @@ function renderOverview(){
         right = `${fmtNT(spent)} <span class="of">/ ${fmtNT(budget)}</span>`;
         if(k === '餐費'){
           const avg = spent / daysCount, goal = Number(settings.misc.mealDaily) || 0;
-          subLine = `日均 ${fmtNT(avg)}${goal ? '・目標 ' + fmtNT(goal) : ''}`;
+          const mp = MEAL_SUBS.map(m => [m, sum(entries.filter(e => (e.sub || '外食') === m), e => Number(e.amount))]).filter(x => x[1] > 0);
+          subLine = `日均 ${fmtNT(avg)}${goal ? '・目標 ' + fmtNT(goal) : ''}` + (mp.length ? '\n' + mp.map(x => `${x[0]} ${fmtNT(x[1])}`).join('・') : '');
           subWarn = goal && avg > goal;
         } else if(k === '其他'){
           const parts = SUBS.map(s => [s, sum(entries.filter(e => (e.sub || '其他') === s), e => Number(e.amount))]).filter(x => x[1] > 0);
@@ -1037,7 +1047,7 @@ function saveLineText(){
   const r = incomeTotal() - budgetTotal();
   return r >= 0 ? `每月儲蓄：${fmtNT(r)}（收入 − 預算合計，不能動）` : `預算比收入多 ${fmtNT(-r)}，存不到錢，請調低一些預算`;
 }
-const APP_VERSION = '12月12日 12:20 上傳的版本';
+const APP_VERSION = '12月13日 11:00 上傳的版本';
 function renderSettings(){
   const root = document.querySelector('[data-settingsroot]');
   const c = cfg();
@@ -1173,15 +1183,21 @@ function bindChips(sel, getVal, setVal){
 }
 buildChips('[data-payers]', PAYERS);
 buildChips('[data-cats]', CATS, 'cg');
-buildChips('[data-subs]', SUBS, 'sub');
+function paintSubs(){
+  const list = subList(selectedCat);
+  document.querySelector('[data-subwrap]').hidden = kind !== 'expense' || !list;
+  if(!list) return;
+  document.querySelector('[data-sublabel]').textContent = selectedCat === '餐費' ? '這筆餐費是哪一種' : '「其他」是哪一種';
+  buildChips('[data-subs]', list, 'sub');
+  document.querySelectorAll('[data-subs] .chip').forEach(c => c.classList.toggle('active', c.dataset.v === selectedSub));
+}
 buildChips('[data-methods]', METHODS);
 bindChips('[data-payers]', ()=>selectedPayer, v=>{ selectedPayer = v; prefs.payer = v; lsSet(LS_PREFS, prefs); });
 bindChips('[data-cats]', ()=>selectedCat, v=>{
-  selectedCat = v; if(v !== '其他') selectedSub = null;
+  selectedCat = v; selectedSub = v === '餐費' ? '外食' : null;
   const cp = settings.catPayer && settings.catPayer[v];
   if(cp && PAYERS.includes(cp)){ selectedPayer = cp; document.querySelectorAll('[data-payers] .chip').forEach(c => c.classList.toggle('active', c.dataset.v === cp)); }
-  document.querySelector('[data-subwrap]').hidden = v !== '其他';
-  document.querySelectorAll('[data-subs] .chip').forEach(c => c.classList.toggle('active', c.dataset.v === selectedSub));
+  paintSubs();
 });
 bindChips('[data-subs]', ()=>selectedSub, v=>{ selectedSub = v; });
 buildChips('[data-inccats]', INC_CATS, 'cg');
@@ -1201,7 +1217,7 @@ document.querySelector('[data-kindseg]').addEventListener('click', ev=>{
   document.querySelectorAll('[data-meth]').forEach(el => el.hidden = kind === 'income');
   document.querySelector('[data-inc]').hidden = kind !== 'income';
   document.querySelectorAll('[data-adv]').forEach(el => el.hidden = kind !== 'advance');
-  document.querySelector('[data-subwrap]').hidden = kind !== 'expense' || selectedCat !== '其他';
+  paintSubs();
   document.querySelector('[data-payerlabel]').textContent = kind === 'income' ? '誰收的' : kind === 'advance' ? '誰墊的' : '誰花的';
   document.querySelector('[data-add]').textContent = addLabel();
 });
@@ -1234,7 +1250,7 @@ document.querySelector('[data-add]').addEventListener('click', async ()=>{
   const entry = {
     id: uuid(), created_at: new Date().toISOString(), spent_on: when,
     category: isIncome ? selectedIncCat : isAdvance ? selectedAdvCat : selectedCat,
-    sub: (!isIncome && !isAdvance && selectedCat === '其他') ? selectedSub : null,
+    sub: (!isIncome && !isAdvance && subList(selectedCat)) ? selectedSub : null,
     amount: isAdvance ? amount - own : amount,
     payer: selectedPayer, method: isIncome ? null : selectedMethod, note: noteInput.value.trim(), fixed_key: null,
     kind: isIncome ? 'income' : isAdvance ? 'advance' : 'expense', dest: isIncome ? (selectedDest || 'save') : null
